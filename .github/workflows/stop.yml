@@ -40,7 +40,4 @@ jobs:
       - name: Confirm nothing answers
         env:
           APP_URL: https://${{ vars.DOMAIN_NAME }}
-        run: |
-          status="$(curl -s -o /dev/null -w '%{http_code}' --retry 6 --retry-delay 10 "$APP_URL/ready" || true)"
-          echo "Load balancer answers $status"
-          [ "$status" = "503" ]
+        run: bash scripts/expect_status.sh "$APP_URL/ready" 503
