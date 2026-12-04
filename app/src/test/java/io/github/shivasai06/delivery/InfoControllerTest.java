@@ -22,7 +22,8 @@ class InfoControllerTest {
     void combinesBuildDetailsWithTheCommit() {
         var info = new InfoController(build(), "abc123", STARTED).info();
 
-        assertThat(info).isEqualTo(new InfoController.Info("delivery-service", "9.8.7", "abc123", STARTED));
+        assertThat(info).isEqualTo(new InfoController.Info(
+                "delivery-service", "9.8.7", "abc123", "Java " + Runtime.version(), STARTED));
     }
 
     @Test
