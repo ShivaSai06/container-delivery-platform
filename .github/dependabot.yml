@@ -12,6 +12,12 @@ updates:
     directory: /app
     schedule:
       interval: monthly
+    # The project targets Java 21; moving to another release is a deliberate change.
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
+      - dependency-name: maven
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: terraform
     directory: /infra/terraform
     schedule:
