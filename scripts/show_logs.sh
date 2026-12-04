@@ -7,7 +7,10 @@ set -euo pipefail
 
 task="$(aws ecs list-tasks --cluster "$CLUSTER" --service-name "$SERVICE" \
   --desired-status RUNNING --query 'taskArns[0]' --output text)"
-[ -n "$task" ] && [ "$task" != "None" ] || { echo "No running task" >&2; exit 1; }
+if [ -z "$task" ] || [ "$task" = "None" ]; then
+  echo "No running task" >&2
+  exit 1
+fi
 
 lines="$(aws logs get-log-events --log-group-name "$LOG_GROUP" \
   --log-stream-name "app/app/${task##*/}" --start-from-head --limit 200 \
