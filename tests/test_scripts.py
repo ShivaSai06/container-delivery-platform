@@ -42,7 +42,8 @@ FAKE_CURL = """#!/usr/bin/env bash
 count=$(($(cat "$FAKE/curl_count" 2>/dev/null || echo 0) + 1))
 echo "$count" > "$FAKE/curl_count"
 read -r -a answers <<< "$FAKE_STATUSES"
-printf '%s' "${answers[$((count - 1))]:-${answers[-1]}}"
+last=$((${#answers[@]} - 1))
+printf '%s' "${answers[$((count - 1))]:-${answers[$last]}}"
 """
 FAKE_DOCKER = """#!/usr/bin/env bash
 printf 'docker %s\\n' "$*" >> "$FAKE/calls"
