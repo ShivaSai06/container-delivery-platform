@@ -23,8 +23,16 @@ The scan ignores vulnerabilities that have no fix yet.
 
 ## Application
 
-Only `GET` is served. Health responses carry no detail. Responses set `nosniff`, frame denial, `no-store`, a
-deny-all content policy and HSTS. Cross-origin reads of `/health` and `/api/info` are allowed for
+Only `GET` is served. Health responses carry no detail. Responses set `nosniff`, frame denial, a referrer policy,
+a permissions policy and HSTS. API responses carry a deny-all content policy and `no-store`.
+
+The operations interface has its own content policy: scripts and styles from the same origin only, no inline
+script, no framing, no form submission, `connect-src 'self'`. Hashed assets are cached for a year; the page itself
+is `no-store`. `scripts/verify_app.py` fails a release if the page is served without that policy.
+
+`/api/runtime` reads the ECS task metadata endpoint, which needs no IAM permission, and drops any value that looks
+like an ARN or account number before returning it. The interface offers no write action: start, stop, release and
+rollback exist only as approved workflows. Cross-origin reads of `/health` and `/api/info` are allowed for
 `https://projects.ju25.uk` only. Everything else in `/api/info` (version, commit, Java version) is public on
 purpose for demonstration; a real service might withhold the runtime version.
 

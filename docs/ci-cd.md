@@ -15,7 +15,8 @@
 | Job | Does |
 |---|---|
 | Application tests | `mvn verify`: unit and integration tests |
-| Container image | build on ARM64, smoke test, Trivy gate, keep the image |
+| Interface checks | `npm ci`, ESLint, TypeScript, Vitest, production build, `npm audit` of runtime dependencies |
+| Container image | after both test jobs: build on ARM64 (the interface is built in a Node stage), smoke test, Trivy gate, keep the image |
 | Terraform | format, validate, mocked tests, TFLint |
 | Security scans | Python tests, cfn-lint, Checkov, gitleaks, actionlint, ShellCheck |
 
