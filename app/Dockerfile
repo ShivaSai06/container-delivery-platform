@@ -9,7 +9,7 @@ COPY src ./src
 RUN mvn -B -q package -DskipTests \
  && java -Djarmode=tools -jar target/app.jar extract --layers --destination /extracted
 
-FROM eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70
+FROM eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89
 # Apply security fixes published after the base image was built, then add the user.
 RUN apk upgrade --no-cache \
  && addgroup -S -g 10001 app && adduser -S -D -H -u 10001 -G app app
