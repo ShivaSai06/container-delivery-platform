@@ -38,6 +38,12 @@ case "$1 $2" in
   "ecr get-login-password") echo token ;;
 esac
 """
+FAKE_CURL = """#!/usr/bin/env bash
+count=$(($(cat "$FAKE/curl_count" 2>/dev/null || echo 0) + 1))
+echo "$count" > "$FAKE/curl_count"
+read -r -a answers <<< "$FAKE_STATUSES"
+printf '%s' "${answers[$((count - 1))]:-${answers[-1]}}"
+"""
 FAKE_DOCKER = """#!/usr/bin/env bash
 printf 'docker %s\\n' "$*" >> "$FAKE/calls"
 [ "$1" = push ] && touch "$FAKE/pushed"
@@ -49,7 +55,7 @@ class ScriptTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.dir = pathlib.Path(self.tmp.name)
-        for name, body in (("aws", FAKE_AWS), ("docker", FAKE_DOCKER)):
+        for name, body in (("aws", FAKE_AWS), ("docker", FAKE_DOCKER), ("curl", FAKE_CURL)):
             (self.dir / name).write_text(body)
             (self.dir / name).chmod(0o755)
         (self.dir / "current.json").write_text(json.dumps(CURRENT))
@@ -129,6 +135,16 @@ class ScriptTests(unittest.TestCase):
             with self.subTest(value=value):
                 self.assertNotEqual(self.run_script("service_count.sh", value).returncode, 0)
         self.assertEqual(self.calls(), [])
+
+    def test_expected_status_is_retried_until_it_appears(self):
+        result = self.run_script("expect_status.sh", "https://x/ready", "503", FAKE_STATUSES="200 200 503")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("503", result.stdout)
+
+    def test_expected_status_gives_up(self):
+        result = self.run_script("expect_status.sh", "https://x/ready", "503", FAKE_STATUSES="200")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("200", result.stdout + result.stderr)
 
     def test_logs_are_read_from_the_running_task(self):
         result = self.run_script("show_logs.sh")

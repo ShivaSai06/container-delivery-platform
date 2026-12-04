@@ -40,4 +40,4 @@ jobs:
       - name: Wait until it answers
         env:
           APP_URL: https://${{ vars.DOMAIN_NAME }}
-        run: curl -sSf --retry 12 --retry-delay 10 --retry-all-errors "$APP_URL/ready"
+        run: bash scripts/expect_status.sh "$APP_URL/ready" 200
