@@ -81,6 +81,19 @@ run "uses_a_small_arm64_task_that_is_locked_down" {
   }
 }
 
+# ECS returns these defaults. Leaving any out makes every plan replace the task definition.
+run "states_the_defaults_ecs_would_otherwise_add" {
+  assert {
+    condition = alltrue([
+      jsondecode(aws_ecs_task_definition.app.container_definitions)[0].portMappings[0].hostPort == 8080,
+      length(jsondecode(aws_ecs_task_definition.app.container_definitions)[0].linuxParameters.capabilities.add) == 0,
+      length(jsondecode(aws_ecs_task_definition.app.container_definitions)[0].systemControls) == 0,
+      length(jsondecode(aws_ecs_task_definition.app.container_definitions)[0].volumesFrom) == 0,
+    ])
+    error_message = "State hostPort, capabilities.add, systemControls and volumesFrom explicitly."
+  }
+}
+
 run "only_the_load_balancer_reaches_the_task" {
   assert {
     condition = (
