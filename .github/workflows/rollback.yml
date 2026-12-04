@@ -1,0 +1,82 @@
+name: Rollback
+
+on:
+  workflow_dispatch:
+    # checkov:skip=CKV_GHA_7: the input must be a full SHA of an image already in the registry
+    inputs:
+      commit:
+        description: Full commit SHA of an image that was published before
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-change
+  cancel-in-progress: false
+
+env:
+  CLUSTER: container-delivery-platform
+  SERVICE: container-delivery-platform
+  FAMILY: container-delivery-platform
+  REPOSITORY: container-delivery-platform
+  LOG_GROUP: /ecs/container-delivery-platform
+
+jobs:
+  rollback:
+    name: Release a previous image (waits for approval)
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check the requested commit
+        env:
+          REQUESTED: ${{ inputs.commit }}
+        run: |
+          if ! [[ "$REQUESTED" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::Give the full 40-character commit SHA."
+            exit 1
+          fi
+          git show "$REQUESTED:app/pom.xml" > "$RUNNER_TEMP/pom.xml"
+          {
+            echo "COMMIT=$REQUESTED"
+            echo "VERSION=$(python3 scripts/pom_version.py "$RUNNER_TEMP/pom.xml")"
+          } >> "$GITHUB_ENV"
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-2
+          mask-aws-account-id: true
+      - name: Release the published image
+        run: |
+          uri="$(aws ecr describe-repositories --repository-names "$REPOSITORY" \
+            --query 'repositories[0].repositoryUri' --output text)"
+          digest="$(aws ecr describe-images --repository-name "$REPOSITORY" \
+            --image-ids imageTag="$COMMIT" --query 'imageDetails[0].imageDigest' --output text)"
+          echo "DIGEST=$digest" >> "$GITHUB_ENV"
+          bash scripts/deploy_service.sh "$uri@$digest"
+      - name: Verify the running service
+        env:
+          APP_URL: https://${{ vars.DOMAIN_NAME }}
+        run: |
+          python3 scripts/verify_app.py --url "$APP_URL" --commit "$COMMIT" --version "$VERSION"
+      - name: Application logs from CloudWatch
+        run: bash scripts/show_logs.sh
+      - name: Record the release
+        run: |
+          {
+            echo "### Released"
+            echo "| Item | Value |"
+            echo "|---|---|"
+            echo "| Commit | $COMMIT |"
+            echo "| Version | $VERSION |"
+            echo "| Image digest | $DIGEST |"
+          } >> "$GITHUB_STEP_SUMMARY"

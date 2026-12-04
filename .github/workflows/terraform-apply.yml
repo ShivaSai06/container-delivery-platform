@@ -1,0 +1,78 @@
+name: Terraform apply
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - infra/terraform/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-change
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    uses: ./.github/workflows/validate.yml
+
+  # Printed before the approval gate so the approver can read it.
+  plan:
+    needs: validate
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/terraform-plan.yml
+    secrets: inherit
+
+  apply:
+    name: Apply (waits for approval)
+    needs: [validate, plan]
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    environment: infra
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      AWS_REGION: ap-south-2
+      TF_VAR_domain_name: ${{ vars.DOMAIN_NAME }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check configuration
+        run: bash scripts/require_env.sh TF_STATE_BUCKET TF_VAR_domain_name
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.16.4"
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_APPLY_ROLE_ARN }}
+          aws-region: ap-south-2
+          mask-aws-account-id: true
+      # The plan file stays on this runner. It is never uploaded as an artifact,
+      # because artifacts of a public repository can be downloaded by others.
+      - name: Apply
+        working-directory: infra/terraform
+        run: |
+          terraform init -input=false -lockfile=readonly \
+            -backend-config="bucket=$TF_STATE_BUCKET" \
+            -backend-config="region=$AWS_REGION"
+          terraform plan -input=false -no-color -out=tfplan
+          terraform apply -input=false -no-color tfplan
+      - name: Record outputs
+        working-directory: infra/terraform
+        run: |
+          {
+            echo "### Platform outputs"
+            echo "| Output | Value |"
+            echo "|---|---|"
+            echo "| Application URL | $(terraform output -raw app_url) |"
+            echo "| DNS CNAME target | $(terraform output -raw load_balancer_dns_name) |"
+            echo "| ECR repository | $(terraform output -raw ecr_repository_name) |"
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,46 @@
+name: Stop service
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: platform-change
+  cancel-in-progress: false
+
+env:
+  CLUSTER: container-delivery-platform
+  SERVICE: container-delivery-platform
+  FAMILY: container-delivery-platform
+  REPOSITORY: container-delivery-platform
+  LOG_GROUP: /ecs/container-delivery-platform
+
+jobs:
+  stop:
+    name: Stop (waits for approval)
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ap-south-2
+          mask-aws-account-id: true
+      - name: Stop the task
+        run: bash scripts/service_count.sh 0
+      - name: Confirm nothing answers
+        env:
+          APP_URL: https://${{ vars.DOMAIN_NAME }}
+        run: |
+          status="$(curl -s -o /dev/null -w '%{http_code}' --retry 6 --retry-delay 10 "$APP_URL/ready" || true)"
+          echo "Load balancer answers $status"
+          [ "$status" = "503" ]
