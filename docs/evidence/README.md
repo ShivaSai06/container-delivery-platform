@@ -21,6 +21,27 @@ GitHub Actions logs, which GitHub keeps for a limited time. Account identifiers 
 | 07:57 | Drift check found a repeated task definition replacement | [47293406783](https://github.com/ShivaSai06/container-delivery-platform/actions/runs/47293406783) | 1 to add, 1 to destroy |
 | 08:01 | Apply after the fix: 0 added, 0 changed, 0 destroyed | [47293988619](https://github.com/ShivaSai06/container-delivery-platform/actions/runs/47293988619) | success |
 
+## Release 1.2.0: the operations interface (18:13 to 18:21)
+
+| What | Run | Result |
+|---|---|---|
+| Pull request #11 validation | [47394477470](https://github.com/ShivaSai06/container-delivery-platform/actions/runs/47394477470) | success: interface checks, image ready after 12 s at 0.25 CPU using 116 MiB, every smoke check including `interface` |
+| Release 1.2.0 (`03004c0`), approved `production` | [47395339482](https://github.com/ShivaSai06/container-delivery-platform/actions/runs/47395339482) | success |
+
+Checked from a workstation at 18:21:07 with `verify_app.py`: `health`, `ready`, `info` (1.2.0, `03004c0`),
+`security-headers`, `interface`, `unknown-path-404` and `http-redirects` all passed. `/api/runtime` reported
+`aws-ecs-fargate`, task definition revision 7, `ap-south-2b`, `RUNNING`, `HEALTHY`, 0.25 vCPU, 512 MiB, `aarch64`,
+and contained no ARN and no 12-digit number. A browser showed the interface with no console errors under the
+page's content policy.
+
+| Overview | Observability | Mobile |
+|---|---|---|
+| ![Overview](screenshots/control-plane-overview.png) | ![Observability](screenshots/control-plane-observability.png) | ![Mobile](screenshots/control-plane-mobile.png) |
+
+**Found in the live check:** container memory showed `0.0%` of its limit. On Fargate the container has no limit
+of its own and the stats endpoint reports 2^63; the task's 512 MiB is the real limit. Fixed in 1.2.1, which reports
+the smaller of the two.
+
 ## Automatic rollback drill (run from a workstation, not a workflow)
 
 A copy of the working task definition was registered with its entry point changed to `java -version`, so every
