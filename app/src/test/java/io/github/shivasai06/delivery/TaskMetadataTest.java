@@ -50,6 +50,20 @@ class TaskMetadataTest {
     }
 
     @Test
+    void anUnlimitedContainerReportsTheTaskMemoryAsItsLimit() {
+        // On Fargate the container has no limit of its own (stats report 2^63 rounded to a page);
+        // the task size is what the kernel enforces.
+        var unlimited = """
+                {"memory_stats":{"usage":144474112,"limit":9223372036854771712}}
+                """;
+
+        var task = metadata.parse(TASK, CONTAINER, unlimited);
+
+        assertThat(task.memoryUsedBytes()).isEqualTo(144474112L);
+        assertThat(task.memoryLimitBytes()).isEqualTo(512L * 1024 * 1024);
+    }
+
+    @Test
     void toleratesMissingStatsAndFields() {
         var task = metadata.parse("{}", "{}", null);
 

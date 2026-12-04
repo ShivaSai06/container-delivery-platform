@@ -117,7 +117,20 @@ class TaskMetadata {
                 safe(text(container.path("Health"), "status")),
                 instant(text(container, "StartedAt")),
                 memory != null && memory.path("usage").isNumber() ? memory.path("usage").asLong() : null,
-                memory != null && memory.path("limit").isNumber() ? memory.path("limit").asLong() : null);
+                effectiveLimit(memory, limits));
+    }
+
+    /**
+     * The limit that applies to the container: its own, or the task size when that is smaller. On Fargate a
+     * container without its own limit reports an effectively infinite one.
+     */
+    private static Long effectiveLimit(JsonNode memory, JsonNode limits) {
+        Long container = memory != null && memory.path("limit").isNumber() ? memory.path("limit").asLong() : null;
+        Long task = limits.path("Memory").isNumber() ? limits.path("Memory").asLong() * 1024 * 1024 : null;
+        if (container == null) {
+            return task;
+        }
+        return task == null ? container : Math.min(container, task);
     }
 
     /** "123.dkr.ecr.region.amazonaws.com/name@sha256:..." becomes "name". */
