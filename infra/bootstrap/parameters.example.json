@@ -1,0 +1,6 @@
+[
+  { "ParameterKey": "GitHubOwner", "ParameterValue": "your-github-login" },
+  { "ParameterKey": "GitHubOwnerId", "ParameterValue": "1000000" },
+  { "ParameterKey": "GitHubRepo", "ParameterValue": "container-delivery-platform" },
+  { "ParameterKey": "GitHubRepoId", "ParameterValue": "2000000" }
+]
