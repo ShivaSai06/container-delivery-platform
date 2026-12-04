@@ -8,7 +8,8 @@
 | ShellCheck failed the build | `a && b \|\| c` used as if-then-else | rewritten as `if` |
 | Stop workflow failed although the task stopped | The runner's `curl` printed no status when `--retry` met `-o /dev/null` | explicit retry loop in `expect_status.sh` |
 | A test passed in CI and failed on macOS | macOS ships Bash 3.2, without negative array indexes | portable index in the fake command |
-| Two dependency update pull requests failed the image scan | Branched before the image fix | rebase them; Dependabot now ignores moves off Java 21 |
+| Dependency update pull requests failed the image scan | Branched before the image fix | comment `@dependabot rebase` |
+| A dependency update proposed building with a newer Java | The ignore rules block major runtime moves, not a change of JDK in the build image tag | close it unless you intend to move off Java 21 |
 | Every plan wanted to replace the task definition | ECS adds default fields that the configuration left out | state `hostPort`, `systemControls`, `volumesFrom`, `capabilities.add` |
 
 ## Where to look
