@@ -45,9 +45,11 @@ resource "aws_ecs_task_definition" "app" {
     image                  = "${aws_ecr_repository.app.repository_url}:unreleased"
     user                   = "10001"
     readonlyRootFilesystem = true
-    linuxParameters        = { capabilities = { drop = ["ALL"] } }
+    linuxParameters        = { capabilities = { add = [], drop = ["ALL"] } }
     stopTimeout            = 30
-    portMappings           = [{ containerPort = 8080, protocol = "tcp" }]
+    portMappings           = [{ containerPort = 8080, hostPort = 8080, protocol = "tcp" }]
+    systemControls         = []
+    volumesFrom            = []
     mountPoints            = [{ sourceVolume = "tmp", containerPath = "/tmp" }]
     environment            = [{ name = "APP_ALLOWED_ORIGIN", value = var.allowed_origin }]
     healthCheck = {
