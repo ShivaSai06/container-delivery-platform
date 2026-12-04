@@ -18,6 +18,16 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: maven
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      # Node 24 is the LTS line the interface is built with.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: npm
+    directory: /app/frontend
+    schedule:
+      interval: monthly
+    groups:
+      frontend:
+        patterns: ["*"]
   - package-ecosystem: terraform
     directory: /infra/terraform
     schedule:
