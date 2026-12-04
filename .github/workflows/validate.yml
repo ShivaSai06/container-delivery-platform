@@ -26,9 +26,35 @@ jobs:
         working-directory: app
         run: mvn -B -ntp verify
 
+  frontend:
+    name: Interface checks
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+      - name: Install (lockfile only)
+        working-directory: app/frontend
+        run: npm ci --no-audit --no-fund
+      - name: Lint, type-check, test and build
+        working-directory: app/frontend
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+          npm run build
+      - name: Known vulnerabilities in runtime dependencies
+        working-directory: app/frontend
+        run: npm audit --omit=dev --audit-level=high
+
   image:
     name: Container image
-    needs: app
+    needs: [app, frontend]
     # Same architecture as the Fargate task, so no emulation.
     runs-on: ubuntu-24.04-arm
     steps:

@@ -9,6 +9,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "scripts
 import verify_app  # noqa: E402
 
 COMMIT = "0123456789abcdef"
+PAGE = '<!doctype html><div id="root"></div>'
+PAGE_HEADERS = {"content-type": "text/html;charset=UTF-8", "content-security-policy": "default-src 'none'; script-src 'self'"}
 SECURITY = {
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY",
@@ -22,10 +24,11 @@ def fake(overrides=None):
         "https://app.example.com/ready": (200, SECURITY, '{"status":"UP"}'),
         "https://app.example.com/api/info": (200, SECURITY, '{"version":"1.0.0","commit":"%s"}' % COMMIT),
         "https://app.example.com/does-not-exist": (404, SECURITY, "{}"),
+        "https://app.example.com/": (200, PAGE_HEADERS, PAGE),
         "http://app.example.com/health": (301, {"location": "https://app.example.com:443/health"}, ""),
         **(overrides or {}),
     }
-    return lambda url: pages[url]
+    return lambda url, accept=None: pages[url]
 
 
 def failures(fetch, url="https://app.example.com", commit=COMMIT, version="1.0.0"):
@@ -54,8 +57,16 @@ class VerifyAppTests(unittest.TestCase):
         broken = fake({"https://app.example.com/api/info": (200, {}, '{"version":"1.0.0","commit":"%s"}' % COMMIT)})
         self.assertEqual(failures(broken), ["security-headers"])
 
+    def test_a_missing_interface_fails(self):
+        broken = fake({"https://app.example.com/": (200, {"content-type": "application/json"}, '{"service":"x"}')})
+        self.assertEqual(failures(broken), ["interface"])
+
+    def test_an_interface_allowing_inline_script_fails(self):
+        loose = {**PAGE_HEADERS, "content-security-policy": "script-src 'self' 'unsafe-inline'"}
+        self.assertEqual(failures(fake({"https://app.example.com/": (200, loose, PAGE)})), ["interface"])
+
     def test_connection_errors_are_reported_not_raised(self):
-        def refuse(url):
+        def refuse(url, accept=None):
             raise OSError("refused")
 
         self.assertIn("health", failures(refuse))
@@ -63,9 +74,9 @@ class VerifyAppTests(unittest.TestCase):
     def test_local_http_address_skips_the_redirect_check(self):
         pages = {
             f"http://127.0.0.1:8080{path}": fake()(f"https://app.example.com{path}")
-            for path in ("/health", "/ready", "/api/info", "/does-not-exist")
+            for path in ("/health", "/ready", "/api/info", "/does-not-exist", "/")
         }
-        names = [n for n, _, _ in verify_app.run_checks("http://127.0.0.1:8080", COMMIT, "1.0.0", pages.__getitem__)]
+        names = [n for n, _, _ in verify_app.run_checks("http://127.0.0.1:8080", COMMIT, "1.0.0", lambda url, accept=None: pages[url])]
         self.assertNotIn("http-redirects", names)
 
 

@@ -50,3 +50,8 @@ reports/
 reports/
 __pycache__/
 .venv/
+
+# Frontend dependencies and the build copied into the jar
+app/frontend/node_modules/
+app/frontend/dist/
+app/src/main/resources/static/

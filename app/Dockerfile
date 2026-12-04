@@ -1,10 +1,22 @@
 # Base images are pinned by digest; Dependabot proposes updates.
+
+# The operations interface. Its output is the same on every architecture, so it
+# builds on the runner's own platform and is copied into the jar below.
+FROM --platform=$BUILDPLATFORM node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS ui
+WORKDIR /src/frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY frontend/ ./
+# Lint and tests run in the pipeline before this image is built.
+RUN npm run build
+
 FROM maven:3.9-eclipse-temurin-21-alpine@sha256:308cba8b638ed7e4658cea3f8399066219466211c805f6d5728c3c9c7614661b AS build
 WORKDIR /src
 # Dependencies first, so a source change does not download them again.
 COPY pom.xml .
 RUN mvn -B -q dependency:go-offline
 COPY src ./src
+COPY --from=ui /src/src/main/resources/static ./src/main/resources/static
 # Tests have already run in the pipeline, before this image is built.
 RUN mvn -B -q package -DskipTests \
  && java -Djarmode=tools -jar target/app.jar extract --layers --destination /extracted
