@@ -1,0 +1,52 @@
+# Private planning and notes: never commit
+portfolio-implementation-plan.md
+*.local.md
+
+# Secrets and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+.aws/
+credentials
+
+# Java / Maven (the Maven wrapper jar, if used, is committed)
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+hs_err_pid*
+
+# Terraform (.terraform.lock.hcl is committed on purpose)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+backend.hcl
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Test and scan output
+reports/
+
+# Local tooling, OS and editors
+.claude/settings.local.json
+.DS_Store
+.idea/
+.vscode/
+*.iml
+*.log
+reports/
+__pycache__/
+.venv/
