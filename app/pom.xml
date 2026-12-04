@@ -13,7 +13,7 @@
 
   <groupId>io.github.shivasai06</groupId>
   <artifactId>delivery-service</artifactId>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
   <name>delivery-service</name>
   <description>Small REST service used to demonstrate an automated container delivery pipeline</description>
 

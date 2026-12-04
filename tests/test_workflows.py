@@ -142,7 +142,7 @@ class WorkflowTests(unittest.TestCase):
         result = subprocess.run(
             [sys.executable, str(ROOT / "scripts/pom_version.py"), str(ROOT / "app/pom.xml")],
             capture_output=True, text=True, check=True)
-        self.assertEqual(result.stdout.strip(), "1.0.0")
+        self.assertRegex(result.stdout.strip(), r"^\d+\.\d+\.\d+$")
 
 
 if __name__ == "__main__":

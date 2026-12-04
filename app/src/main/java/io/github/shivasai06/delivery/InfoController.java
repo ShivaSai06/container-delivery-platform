@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class InfoController {
 
-    record Info(String name, String version, String commit, Instant startedAt) {}
+    record Info(String name, String version, String commit, String runtime, Instant startedAt) {}
 
     private final Info info;
 
@@ -23,7 +23,11 @@ class InfoController {
 
     InfoController(BuildProperties build, String commit, Instant startedAt) {
         this.info = new Info(
-                build.getName(), build.getVersion(), commit.isBlank() ? "unknown" : commit, startedAt);
+                build.getName(),
+                build.getVersion(),
+                commit.isBlank() ? "unknown" : commit,
+                "Java " + Runtime.version(),
+                startedAt);
     }
 
     @GetMapping("/api/info")
