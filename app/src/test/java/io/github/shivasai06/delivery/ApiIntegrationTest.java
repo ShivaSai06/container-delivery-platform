@@ -73,7 +73,7 @@ class ApiIntegrationTest {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body())
                 .contains("\"name\":\"delivery-service\"")
-                .contains("\"version\":\"1.1.0\"")
+                .contains("\"version\":\"1.2.0\"")
                 .contains("\"runtime\":\"Java " + Runtime.version().feature())
                 .contains("\"commit\":\"0123456789abcdef0123456789abcdef01234567\"")
                 .contains("\"startedAt\":\"");
@@ -125,6 +125,54 @@ class ApiIntegrationTest {
 
         assertThat(other.statusCode()).isEqualTo(403);
         assertThat(other.headers().firstValue("access-control-allow-origin")).isEmpty();
+    }
+
+    @Test
+    void browsersAskingForTheRootGetTheInterface() throws Exception {
+        var request = HttpRequest.newBuilder(uri("/")).header("Accept", "text/html,application/xhtml+xml").build();
+        var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue("content-type")).hasValueSatisfying(v -> assertThat(v).startsWith("text/html"));
+        assertThat(response.body()).contains("control-plane-test-marker");
+        assertThat(response.headers().firstValue("content-security-policy")).hasValue(WebConfig.PAGE_POLICY);
+    }
+
+    @Test
+    void scriptsAskingForTheRootStillGetJson() throws Exception {
+        var request = HttpRequest.newBuilder(uri("/")).header("Accept", "application/json").build();
+        var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("\"service\":\"delivery-service\"", "/api/info");
+    }
+
+    @Test
+    void runtimeReportsTheProcessWithoutAccountDetails() throws Exception {
+        get("/api/info");
+        var response = get("/api/runtime");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body())
+                .contains("\"environment\":\"local\"", "\"task\":null", "\"architecture\":", "\"requests\":")
+                .doesNotContain("arn:", "AWS_", "SECRET");
+        assertThat(response.headers().firstValue("content-security-policy")).hasValue(WebConfig.API_POLICY);
+    }
+
+    @Test
+    void runtimeIsReadOnly() throws Exception {
+        var request = HttpRequest.newBuilder(uri("/api/runtime")).POST(HttpRequest.BodyPublishers.noBody()).build();
+
+        assertThat(client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode()).isEqualTo(405);
+    }
+
+    @Test
+    void hashedAssetsAreCachedAndEverythingElseIsNot() throws Exception {
+        var asset = get("/assets/test.css");
+
+        assertThat(asset.statusCode()).isEqualTo(200);
+        assertThat(asset.headers().firstValue("cache-control")).hasValue("public, max-age=31536000, immutable");
+        assertThat(get("/health").headers().firstValue("cache-control")).hasValue("no-store");
     }
 
     private URI uri(String path) {
