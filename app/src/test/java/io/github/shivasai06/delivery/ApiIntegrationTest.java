@@ -73,7 +73,7 @@ class ApiIntegrationTest {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body())
                 .contains("\"name\":\"delivery-service\"")
-                .contains("\"version\":\"1.2.0\"")
+                .contains("\"version\":\"1.2.1\"")
                 .contains("\"runtime\":\"Java " + Runtime.version().feature())
                 .contains("\"commit\":\"0123456789abcdef0123456789abcdef01234567\"")
                 .contains("\"startedAt\":\"");

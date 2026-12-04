@@ -1,7 +1,7 @@
 {
   "name": "container-delivery-control-plane",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Read-only operations interface for the delivery service. Built into the Spring Boot jar; see docs/adr/0006.",
   "type": "module",
   "engines": {
